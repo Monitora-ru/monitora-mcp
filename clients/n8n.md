@@ -9,3 +9,5 @@
 3. Prompt example: *"Check run 1234: list listings cheaper than similar ones and return title, price, gap and URL as JSON."*
 
 Without an agent, use the plain **HTTP Request** node against the REST API — see `examples/` and the [OpenAPI spec](https://app.monitora.ru/api/v1/openapi.json). Webhooks notify n8n when a run finishes or a watch snapshot changes.
+
+Ready-made workflow (webhook → signature check → fresh listings → Telegram): [examples/n8n](../examples/n8n/).
