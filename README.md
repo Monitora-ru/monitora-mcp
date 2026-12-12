@@ -54,7 +54,10 @@ MCP-сервер, который даёт Claude, ChatGPT, Cursor, Claude Code, 
 - Цены объявлений, а не сделок. «Ушло из выдачи» не значит «продано».
 - Сборы тратят тот же дневной лимит, что и сборы в кабинете; агент сначала вызывает `estimate_run` и называет расход.
 
-## Примеры REST API
+## SDK и примеры REST API
+
+- [monitora-python](https://github.com/Monitora-ru/monitora-python) — Python SDK: `pip install git+https://github.com/Monitora-ru/monitora-python`
+- [monitora-js](https://github.com/Monitora-ru/monitora-js) — JavaScript и TypeScript SDK: `npm install github:Monitora-ru/monitora-js`
 
 - [examples/python/price_check.py](examples/python/price_check.py) — найти город, запустить сбор, дождаться, вывести медиану и самые выгодные предложения. Только стандартная библиотека.
 - [examples/node/price_check.mjs](examples/node/price_check.mjs) — то же на Node 18+.
@@ -124,7 +127,10 @@ More in [PROMPTS.md](PROMPTS.md).
 - Prices are asking prices, not deal prices. "Gone from search" doesn't mean "sold".
 - Runs spend the same daily listing limit as runs in the dashboard; the agent calls `estimate_run` first and names the cost.
 
-### REST API examples
+### SDKs and REST API examples
+
+- [monitora-python](https://github.com/Monitora-ru/monitora-python) — Python SDK
+- [monitora-js](https://github.com/Monitora-ru/monitora-js) — JavaScript/TypeScript SDK
 
 - [examples/python/price_check.py](examples/python/price_check.py) — find a city, start a run, wait, print median and the cheapest deals. Standard library only.
 - [examples/node/price_check.mjs](examples/node/price_check.mjs) — the same in Node 18+.
