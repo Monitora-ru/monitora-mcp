@@ -10,5 +10,9 @@
       "type": "streamable-http",
       "url": "https://app.monitora.ru/api/mcp"
     }
-  ]
+  ],
+  "repository": {
+    "url": "https://github.com/Monitora-ru/monitora-mcp",
+    "source": "github"
+  }
 }
