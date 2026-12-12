@@ -58,7 +58,7 @@ MCP-сервер, который даёт Claude, ChatGPT, Cursor, Claude Code, 
 
 - [examples/python/price_check.py](examples/python/price_check.py) — найти город, запустить сбор, дождаться, вывести медиану и самые выгодные предложения. Только стандартная библиотека.
 - [examples/node/price_check.mjs](examples/node/price_check.mjs) — то же на Node 18+.
-- [examples/n8n](examples/n8n/) — сценарий n8n: вебхук о готовом сборе → свежие объявления → Telegram.
+- [examples/n8n](examples/n8n/) — сценарий n8n: после каждого прохода слежения новые объявления и снижения цен дописываются в вашу Google Таблицу.
 
 Monitora не аффилирована с Авито (ООО «КЕХ еКоммерц»).
 

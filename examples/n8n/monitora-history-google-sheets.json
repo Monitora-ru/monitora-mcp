@@ -1,0 +1,386 @@
+{
+  "name": "Monitora: история объявлений и снижений цен в Google Таблице",
+  "nodes": [
+    {
+      "id": "a1",
+      "name": "Вебхук Monitora",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "monitora",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true
+        }
+      }
+    },
+    {
+      "id": "a2",
+      "name": "Проверить подпись",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Подпись Monitora: X-Monitora-Signature = t=<время>,v1=HMAC-SHA256(секрет, \"t.тело\").\n// Нужен встроенный модуль crypto: NODE_FUNCTION_ALLOW_BUILTIN=crypto в окружении n8n.\nconst crypto = require('crypto');\nconst SECRET = 'whsec_ЗАМЕНИТЕ'; // секрет показывается один раз при создании адреса в кабинете\n\nconst item = $input.first();\nconst header = item.json.headers['x-monitora-signature'] || '';\nconst raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\n\nconst parts = Object.fromEntries(header.split(',').map((p) => p.split('=')));\nif (Math.abs(Date.now() / 1000 - Number(parts.t)) > 300) throw new Error('Запрос старше пяти минут');\n\nconst expected = crypto.createHmac('sha256', SECRET).update(`${parts.t}.${raw}`).digest('hex');\nif (!parts.v1 || !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(parts.v1))) {\n  throw new Error('Подпись не сходится');\n}\n\nreturn [{ json: JSON.parse(raw) }];"
+      }
+    },
+    {
+      "id": "a3",
+      "name": "Есть изменения?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.type }}",
+              "rightValue": "run.completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.data.snapshot.changes ? $json.data.snapshot.changes.appeared + $json.data.snapshot.changes.cheaper : 0 }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b1",
+      "name": "Новые объявления",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "url": "=https://app.monitora.ru/api/v1/runs/{{ $json.data.run.id }}/listings",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter",
+              "value": "fresh"
+            },
+            {
+              "name": "limit",
+              "value": "200"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Monitora API (Authorization: Bearer mk_live_…)"
+        }
+      }
+    },
+    {
+      "id": "b2",
+      "name": "Новые по строкам",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "b3",
+      "name": "Строки: новые",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Одна строка таблицы на объявление. Срез и дата — чтобы история читалась по месяцам и дням.\nconst event = $('Проверить подпись').first().json;\nconst { run, snapshot } = event.data;\n\nreturn $input.all().map(({ json: item }) => ({\n  json: {\n    'Дата среза': snapshot.finishedAt,\n    'Сбор': run.name || run.id,\n    'Срез №': snapshot.number,\n    'Объявление': item.title,\n    'Цена, ₽': item.price,\n    'К похожим, %': item.comparable ? item.comparable.index : '',\n    'Продавец': item.seller ? item.seller.name : '',\n    'Опубликовано': item.publishedAt,\n    'Ссылка': item.url,\n  },\n}));"
+      }
+    },
+    {
+      "id": "b4",
+      "name": "Лист «Новые»",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "ЗАМЕНИТЕ_ССЫЛКОЙ_НА_ТАБЛИЦУ"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Новые"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "c1",
+      "name": "Подешевели",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "url": "=https://app.monitora.ru/api/v1/runs/{{ $json.data.run.id }}/listings",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter",
+              "value": "cut"
+            },
+            {
+              "name": "limit",
+              "value": "200"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Monitora API (Authorization: Bearer mk_live_…)"
+        }
+      }
+    },
+    {
+      "id": "c2",
+      "name": "Подешевели по строкам",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        880,
+        200
+      ],
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "c3",
+      "name": "Строки: подешевели",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Одна строка таблицы на объявление. Срез и дата — чтобы история читалась по месяцам и дням.\nconst event = $('Проверить подпись').first().json;\nconst { run, snapshot } = event.data;\n\nreturn $input.all().map(({ json: item }) => ({\n  json: {\n    'Дата среза': snapshot.finishedAt,\n    'Сбор': run.name || run.id,\n    'Срез №': snapshot.number,\n    'Объявление': item.title,\n    'Цена, ₽': item.price,\n    'К похожим, %': item.comparable ? item.comparable.index : '',\n    'Продавец': item.seller ? item.seller.name : '',\n    'Опубликовано': item.publishedAt,\n    'Ссылка': item.url,\n  },\n}));"
+      }
+    },
+    {
+      "id": "c4",
+      "name": "Лист «Подешевели»",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1320,
+        200
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "ЗАМЕНИТЕ_ССЫЛКОЙ_НА_ТАБЛИЦУ"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Подешевели"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Вебхук Monitora": {
+      "main": [
+        [
+          {
+            "node": "Проверить подпись",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Проверить подпись": {
+      "main": [
+        [
+          {
+            "node": "Есть изменения?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Есть изменения?": {
+      "main": [
+        [
+          {
+            "node": "Новые объявления",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Подешевели",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Новые объявления": {
+      "main": [
+        [
+          {
+            "node": "Новые по строкам",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Новые по строкам": {
+      "main": [
+        [
+          {
+            "node": "Строки: новые",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Строки: новые": {
+      "main": [
+        [
+          {
+            "node": "Лист «Новые»",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Подешевели": {
+      "main": [
+        [
+          {
+            "node": "Подешевели по строкам",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Подешевели по строкам": {
+      "main": [
+        [
+          {
+            "node": "Строки: подешевели",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Строки: подешевели": {
+      "main": [
+        [
+          {
+            "node": "Лист «Подешевели»",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

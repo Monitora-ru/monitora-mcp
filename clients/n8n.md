@@ -10,4 +10,4 @@
 
 Without an agent, use the plain **HTTP Request** node against the REST API — see `examples/` and the [OpenAPI spec](https://app.monitora.ru/api/v1/openapi.json). Webhooks notify n8n when a run finishes or a watch snapshot changes.
 
-Ready-made workflow (webhook → signature check → fresh listings → Telegram): [examples/n8n](../examples/n8n/).
+Ready-made workflow (webhook → signature check → new listings and price cuts appended to Google Sheets): [examples/n8n](../examples/n8n/).
