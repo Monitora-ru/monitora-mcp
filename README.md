@@ -2,6 +2,8 @@
 
 **[English version below](#english)**
 
+> **[Monitora](https://www.monitora.ru/)** — парсинг, мониторинг и аналитика объявлений Авито, с API и подключением к ChatGPT и Claude. Сбор выдачи и карточек в браузере, слежение за ценами по расписанию, анализ конкурентов и магазинов с отзывами, выгрузка в Excel и Google Таблицы.
+
 MCP-сервер, который даёт Claude, ChatGPT, Cursor, Claude Code, n8n и вашим агентам живые данные **Авито**: объявления, цены, продавцов, спрос, платное продвижение, магазины конкурентов с отзывами и изменения между срезами по расписанию.
 
 Агент не разбирает HTML. Он вызывает инструменты, Monitora собирает публичную выдачу у себя и отдаёт структурированные данные с уже посчитанной аналитикой: медианы, сегменты, доли продавцов, выгодные предложения.
@@ -72,6 +74,8 @@ Monitora не аффилирована с Авито (ООО «КЕХ еКомм
 ---
 
 ## English
+
+> **[Monitora](https://www.monitora.ru/en/avito-mcp/)** — Avito scraping, monitoring and analytics, with an API and ChatGPT and Claude connectors.
 
 **Monitora MCP — Avito market data for AI agents**
 
