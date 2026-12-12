@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "ru.monitora/avito",
+  "title": "Monitora — Avito market data",
+  "description": "Avito listings, prices, competitors and demand for AI agents: collect, track, analyze.",
+  "version": "1.0.0",
+  "websiteUrl": "https://www.monitora.ru/mcp-avito/",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://app.monitora.ru/api/mcp"
+    }
+  ]
+}

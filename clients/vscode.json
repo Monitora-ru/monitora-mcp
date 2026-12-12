@@ -1,0 +1,12 @@
+{
+  "inputs": [
+    { "type": "promptString", "id": "monitora-key", "description": "Monitora API key (mk_live_…)", "password": true }
+  ],
+  "servers": {
+    "monitora": {
+      "type": "http",
+      "url": "https://app.monitora.ru/api/mcp",
+      "headers": { "Authorization": "Bearer ${input:monitora-key}" }
+    }
+  }
+}
